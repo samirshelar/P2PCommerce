@@ -11,9 +11,15 @@
     "relay:start": "node dist-relay/relay-server.js",
     "relay:dev": "tsx src/relay-server.ts",
     "legacy:dev": "tsx src/index.ts",
-    "legacy:build": "tsc -p tsconfig.relay.json"
+    "legacy:build": "tsc -p tsconfig.relay.json",
+    "cap:sync": "vite build && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "cap:run": "npx cap run android"
   },
   "dependencies": {
+    "@capacitor/android": "^8.1.0",
+    "@capacitor/cli": "^8.1.0",
+    "@capacitor/core": "^8.1.0",
     "@chainsafe/libp2p-noise": "latest",
     "@chainsafe/libp2p-yamux": "latest",
     "@libp2p/bootstrap": "latest",
