@@ -1,0 +1,33 @@
+{
+  "name": "ipv6-p2p-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@chainsafe/libp2p-noise": "latest",
+    "@chainsafe/libp2p-yamux": "latest",
+    "@libp2p/bootstrap": "latest",
+    "@libp2p/gossipsub": "^15.0.12",
+    "@libp2p/identify": "latest",
+    "@libp2p/mplex": "latest",
+    "@libp2p/peer-id": "latest",
+    "@libp2p/peer-id-factory": "latest",
+    "@libp2p/tcp": "latest",
+    "@multiformats/multiaddr": "latest",
+    "libp2p": "latest",
+    "uint8arraylist": "latest",
+    "uint8arrays": "latest",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/ws": "^8.18.1",
+    "tsx": "latest",
+    "typescript": "latest"
+  }
+}
