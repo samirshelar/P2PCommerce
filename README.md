@@ -64,6 +64,27 @@ Open that in your browser to:
 - Use **Settings → Wallet** to request/approve minting
 - Use **Settings → Marketplace** to publish listings, filter by radius, bid, accept/reject, and release payments
 
+## Marketplace + Token Workflow (UI)
+
+1. Connect at least two peers.
+2. Publisher creates a listing in **Settings → Marketplace** with title, price, and location.
+3. Workers discover listings using latitude/longitude + radius filter and place bids.
+4. Publisher accepts one bid (others can be rejected).
+5. Accepted worker marks work done.
+6. Publisher releases payment in tokens.
+
+### Minting tokens
+
+1. Open **Settings → Wallet**.
+2. Request mint from another connected peer.
+3. The approver sees an incoming mint request and approves/rejects it.
+4. On approval, exactly 1 token is minted for requester.
+
+Rules:
+- Only 1 token can be minted per request.
+- Max self-minted supply per identity is `100`.
+- One outgoing mint request can be pending at a time.
+
 ### 4) CLI fallback commands
 
 CLI still supports:
@@ -100,6 +121,8 @@ npm start -- --port 15001 --uiPort 18081 --bootstrap /ip6/<SEED_IPV6>/tcp/15000/
 - E2E X25519 keypair is persisted to `data/e2e-keypair.json` (auto-generated).
 - Token Ed25519 keypair is persisted to `data/token-keypair.json` (auto-generated).
 - Wallet/market runtime state is persisted to `data/app-state.json` (auto-generated).
+- On restart, wallet + market state are restored from `app-state.json`.
+- If runtime peer identity changes between restarts, local ownership references are remapped to the new local peer ID, and pending mint workflows are cleared.
 - Voice/video calls use browser WebRTC. Grant camera/mic permission to the UI page.
 - For multi-machine calls, peers must be able to exchange ICE candidates and reach each other on a viable network path.
 - Minting is intentionally gated: one token per approved request, with max `100` self-minted tokens per identity.

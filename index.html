@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>P2P Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/qr-creator/dist/qr-creator.min.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Settings Overlay -->
+      <div id="settingsOverlay" class="settings-overlay hidden">
+        <div class="settings-panel">
+          <div class="settings-header">
+            <button id="closeSettingsBtn" class="icon-btn">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            </button>
+            <h2>Settings</h2>
+          </div>
+          <div class="settings-body">
+            <section class="settings-section">
+              <h3>Profile</h3>
+              <div class="settings-field">
+                <label for="nickInput">Nickname</label>
+                <div class="settings-input-row">
+                  <input id="nickInput" type="text" maxlength="40" placeholder="Enter your name" />
+                  <button id="saveNickBtn" class="btn-primary">Save</button>
+                </div>
+              </div>
+              <div class="settings-field">
+                <label>Your Peer ID</label>
+                <code id="selfPeerId" class="peer-id-display">-</code>
+                <div class="settings-field-actions">
+                  <button id="shareQrBtn" class="btn-primary btn-full" style="margin-top:8px;">
+                    <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 11h2V9H3v2zm0-4h2V5h2V3H3v4zm4 12h2v-2H7v2zm8-16h-2v2h2V3zm4 8h2V9h-2v2zm-4 8h2v-2h-2v2zm4-12h2V3h-4v2h2v2zm0 12v-2h-2v2h-2v2h4v-4zm-8 0v2h2v-2h-2zm-4-8H3v4h2v-2h2v-2H5zm0-2h4V3H5v2h2v2H5v2zm12 2h2v-2h-2v2zm-8 0h4V7h-4v4zm0 4h4v-4h-4v4zM7 7h2v2H7V7zm8 0h2v2h-2V7zm0 8h2v2h-2v-2zM7 15h2v2H7v-2z"/></svg>
+                    Share QR Code
+                  </button>
+                  <button id="copyAddrBtn" class="btn-ghost-sm" style="margin-top:4px;">Copy Address</button>
+                </div>
+                <p class="field-hint" style="margin-top:6px;">
+                  <svg viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-1px;"><path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/></svg>
+                  Persistent &mdash; stays the same across restarts
+                </p>
+                <button id="regenPeerIdBtn" class="btn-danger-outline" style="margin-top:8px;">Regenerate Peer ID</button>
+              </div>
+            </section>
+
+            <section class="settings-section">
+              <h3>Peer Discovery</h3>
+              <div class="settings-field">
+                <label for="targetInput">Connect to Peer</label>
+                <p class="field-hint">Enter a PeerId or multiaddr to connect</p>
+                <div class="settings-input-row">
+                  <input id="targetInput" type="text" placeholder="12D3KooW... or /ip6/.../p2p/..." />
+                  <button id="dialBtn" class="btn-primary">Connect</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section">
+              <h3>Security</h3>
+              <div class="settings-field">
+                <label>End-to-End Encryption</label>
+                <p class="field-hint">Automatic public/private key handshake runs on peer discovery and connect.</p>
+                <p id="e2eStatus" class="field-hint" style="margin-top:8px;">E2E: initializing...</p>
+              </div>
+            </section>
+
+            <section class="settings-section">
+              <h3>Wallet</h3>
+              <div class="wallet-stats">
+                <div class="wallet-stat-card">
+                  <span class="wallet-stat-label">Balance</span>
+                  <strong id="walletBalance">0</strong>
+                </div>
+                <div class="wallet-stat-card">
+                  <span class="wallet-stat-label">Self Minted</span>
+                  <strong id="walletMinted">0 / 100</strong>
+                </div>
+              </div>
+
+              <div class="settings-field">
+                <label for="mintTargetInput">Mint 1 Token (Peer Approval Required)</label>
+                <p class="field-hint">One token per request, max 100 self-minted tokens.</p>
+                <div class="settings-input-row">
+                  <input id="mintTargetInput" type="text" placeholder="PeerId or /ip6/.../p2p/..." />
+                  <button id="mintRequestBtn" class="btn-primary">Request</button>
+                </div>
+                <p id="walletPendingMint" class="field-hint" style="margin-top:8px;">No pending mint request</p>
+              </div>
+
+              <div class="settings-field">
+                <label>Incoming Mint Requests</label>
+                <div id="mintRequestsList" class="market-cards"></div>
+              </div>
+
+              <details class="token-key-box">
+                <summary>Your Token Public Key</summary>
+                <code id="tokenPubKey" class="peer-id-display">-</code>
+              </details>
+            </section>
+
+            <section class="settings-section">
+              <h3>Marketplace</h3>
+              <div class="settings-field">
+                <label>Create Work Listing</label>
+                <div class="market-create-grid">
+                  <input id="listingTitleInput" type="text" maxlength="160" placeholder="Work title" />
+                  <input id="listingPriceInput" type="number" step="0.01" min="0" placeholder="Price (token)" />
+                  <input id="listingLatInput" type="number" step="any" placeholder="Latitude" />
+                  <input id="listingLonInput" type="number" step="any" placeholder="Longitude" />
+                  <textarea id="listingDescInput" maxlength="600" placeholder="Short description"></textarea>
+                </div>
+                <button id="createListingBtn" class="btn-primary btn-full" style="margin-top:10px;">Publish Listing</button>
+              </div>
+
+              <div class="settings-field">
+                <label>Discover by Radius</label>
+                <div class="market-filter-grid">
+                  <input id="discoverLatInput" type="number" step="any" placeholder="Center latitude" />
+                  <input id="discoverLonInput" type="number" step="any" placeholder="Center longitude" />
+                  <input id="discoverRadiusInput" type="number" step="0.1" min="0.1" placeholder="Radius km" />
+                </div>
+                <div class="settings-field-actions" style="margin-top:8px;">
+                  <button id="discoverUseMyLocBtn" class="btn-ghost-sm">Use My Location</button>
+                </div>
+              </div>
+
+              <div class="settings-field">
+                <label>Live Listings</label>
+                <div id="marketListingsList" class="market-cards"></div>
+              </div>
+            </section>
+
+            <section class="settings-section">
+              <h3>Connected Peers</h3>
+              <ul id="peersList" class="peers-list"></ul>
+            </section>
+
+            <section class="settings-section">
+              <div class="settings-field">
+                <label>Status</label>
+                <p id="statusLine" class="status-text">Connecting...</p>
+              </div>
+              <button id="clearInboxBtn" class="btn-danger-outline">Clear All Chats</button>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Call Overlay -->
+      <div id="callOverlay" class="call-overlay hidden">
+        <div class="call-container">
+          <div class="call-info">
+            <div class="call-avatar" id="callAvatar">?</div>
+            <h3 id="callPeerName">Calling...</h3>
+            <p id="callStatus">Connecting...</p>
+          </div>
+          <div class="call-videos">
+            <video id="remoteVideo" playsinline autoplay></video>
+            <video id="localVideo" playsinline autoplay muted class="local-pip"></video>
+          </div>
+          <div class="call-actions">
+            <button id="hangupBtn" class="call-btn hangup-btn" title="End call">
+              <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 010-1.36C3.53 8.46 7.55 6.5 12 6.5s8.47 1.96 11.71 5.22c.19.19.29.44.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 00-2.67-1.85.996.996 0 01-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Incoming Call Banner -->
+      <div id="incomingCall" class="incoming-call hidden">
+        <div class="incoming-call-info">
+          <div class="incoming-call-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg>
+          </div>
+          <span id="incomingCallText">Incoming call...</span>
+        </div>
+        <div class="incoming-call-actions">
+          <button id="rejectCallBtn" class="incoming-btn reject-btn">Decline</button>
+          <button id="acceptCallBtn" class="incoming-btn accept-btn">Accept</button>
+        </div>
+      </div>
+
+      <!-- Location Modal -->
+      <div id="locationModal" class="modal-overlay hidden">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Share Location</h3>
+            <button id="closeLocModalBtn" class="icon-btn">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <button id="autoLocBtn" class="btn-primary btn-full">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+              Use My Location
+            </button>
+            <div class="modal-divider"><span>or enter manually</span></div>
+            <div class="loc-fields">
+              <input id="latInput" type="number" step="any" placeholder="Latitude" />
+              <input id="lonInput" type="number" step="any" placeholder="Longitude" />
+              <input id="accInput" type="number" step="any" placeholder="Accuracy (m)" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="sendLocBtn" class="btn-primary">Share Location</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Code Modal -->
+      <div id="qrModal" class="modal-overlay hidden">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Share Your Address</h3>
+            <button id="closeQrModalBtn" class="icon-btn">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+          <div class="modal-body" style="align-items:center;">
+            <p class="field-hint" style="text-align:center;">Scan this QR code to connect</p>
+            <div id="qrCanvas" class="qr-container"></div>
+            <div class="qr-addr-box">
+              <code id="qrAddrText" class="qr-addr-text">-</code>
+              <button id="qrCopyBtn" class="btn-ghost-sm">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Layout -->
+      <div class="main-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+          <div class="sidebar-header">
+            <div class="sidebar-user">
+              <div class="avatar avatar-self" id="selfAvatar">P</div>
+              <h1 class="sidebar-title">P2P Chat</h1>
+            </div>
+            <div class="sidebar-actions">
+              <button id="newChatBtn" class="icon-btn" title="New chat">
+                <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12zM11 5h2v4h4v2h-4v4h-2v-4H7V9h4z"/></svg>
+              </button>
+              <button id="settingsBtn" class="icon-btn" title="Settings">
+                <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.6 3.6 0 0112 15.6z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="sidebar-search">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" width="18" height="18" class="search-icon"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 00-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 005.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input id="searchInput" type="text" placeholder="Search chats..." />
+            </div>
+          </div>
+          <div id="chatList" class="chat-list"></div>
+        </aside>
+
+        <!-- Chat Area -->
+        <main class="chat-area" id="chatArea">
+          <!-- Empty State -->
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 303 172" width="250" height="142">
+                <path fill="var(--primary)" opacity="0.08" d="M229.565 160.229c32.647-13.896 63.118-44.263 55.67-78.406-7.448-34.143-52.826-71.392-96.14-79.074-43.314-7.681-105.26 1.017-126.878 25.863-21.618 24.845-29.18 78.218 2.002 100.076 31.182 21.858 66.826 14.781 85.07 24.261 18.245 9.479 47.629 21.176 80.276 7.28z"/>
+                <g transform="translate(60, 25)">
+                  <rect x="16" y="0" width="150" height="110" rx="12" fill="var(--bg-panel)" stroke="var(--primary)" stroke-width="2" opacity="0.6"/>
+                  <rect x="28" y="16" width="80" height="10" rx="5" fill="var(--primary)" opacity="0.3"/>
+                  <rect x="28" y="34" width="110" height="8" rx="4" fill="var(--text-secondary)" opacity="0.2"/>
+                  <rect x="28" y="50" width="90" height="8" rx="4" fill="var(--text-secondary)" opacity="0.2"/>
+                  <rect x="50" y="70" width="100" height="10" rx="5" fill="var(--primary)" opacity="0.2"/>
+                  <rect x="28" y="88" width="70" height="8" rx="4" fill="var(--text-secondary)" opacity="0.2"/>
+                  <circle cx="155" cy="100" r="18" fill="var(--primary)" opacity="0.15"/>
+                  <path d="M149 97l8 4.5-8 4.5z" fill="var(--primary)" opacity="0.4"/>
+                </g>
+              </svg>
+            </div>
+            <h2>IPv6 P2P Chat</h2>
+            <p>Send and receive messages peer-to-peer.<br/>Select a chat or start a new conversation.</p>
+          </div>
+
+          <!-- Active Chat -->
+          <div id="activeChat" class="active-chat hidden">
+            <div class="chat-header">
+              <button id="backBtn" class="icon-btn back-btn">
+                <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              </button>
+              <div class="chat-header-info" id="chatHeaderInfo">
+                <div class="avatar" id="chatAvatar">B</div>
+                <div class="chat-header-text">
+                  <h3 id="threadTitle">Broadcast Room</h3>
+                  <p id="threadSubtitle">Messages to all peers</p>
+                </div>
+              </div>
+              <div class="chat-header-actions" id="chatHeaderActions">
+                <button id="voiceCallBtn" class="icon-btn" title="Voice call">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg>
+                </button>
+                <button id="videoCallBtn" class="icon-btn" title="Video call">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="messages-wrapper">
+              <div id="inboxList" class="messages-area"></div>
+            </div>
+
+            <!-- File Preview Bar -->
+            <div id="filePreview" class="file-preview hidden">
+              <div class="file-preview-info">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                <span id="filePreviewName">file.txt</span>
+              </div>
+              <button id="cancelFileBtn" class="icon-btn" title="Cancel">
+                <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            </div>
+
+            <!-- Compose Bar -->
+            <div class="compose-bar">
+              <div class="compose-attach">
+                <button id="attachBtn" class="icon-btn" title="Attach">
+                  <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                </button>
+                <div id="attachMenu" class="attach-menu hidden">
+                  <button class="attach-option" id="attachImageBtn">
+                    <span class="attach-option-icon" style="background: #7c5ce0;">
+                      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                    </span>
+                    <span>Image</span>
+                  </button>
+                  <button class="attach-option" id="attachFileBtn">
+                    <span class="attach-option-icon" style="background: #0795dc;">
+                      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    </span>
+                    <span>Document</span>
+                  </button>
+                  <button class="attach-option" id="attachLocBtn">
+                    <span class="attach-option-icon" style="background: #e05050;">
+                      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/></svg>
+                    </span>
+                    <span>Location</span>
+                  </button>
+                </div>
+              </div>
+              <input id="chatInput" type="text" placeholder="Type a message" class="compose-input" />
+              <button id="sendChatBtn" class="send-btn" title="Send">
+                <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <!-- Hidden file inputs -->
+      <input id="fileInput" type="file" class="hidden-input" />
+      <input id="imageInput" type="file" accept="image/*" class="hidden-input" />
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
